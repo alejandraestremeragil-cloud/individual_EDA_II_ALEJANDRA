@@ -1,4 +1,4 @@
-# db.py #conexión + cargar datos + cargar el grafo
+#conexión + cargar datos + cargar el grafo
 import sqlite3
 from contextlib import closing   # cierra la conexión automáticamente
 
