@@ -1,6 +1,7 @@
 # app.py
 # Menú de la aplicación: lo único que habla con el usuario.
 # No sabe SQL ni Dijkstra: llama a los demás módulos (como en S13).
+from datetime import datetime
 from db import init_db, cargar_grafo, cargar_precios
 from voraz import resolver_voraz
 from optimo import resolver_optimo
@@ -32,13 +33,45 @@ def pedir_lista(precios):
             print(f"  (ignorado: '{nombre}' no está en la base de datos)")
     return lista
 
+# Tabla de franjas: cuánto vale un minuto de tu tiempo según CUÁNDO vas a comprar.
+# (nombre, cuándo, € por minuto, por qué)
+FRANJAS = [
+    ("Madrugada",       "00:00-07:00 (cualquier día)", 0.30, "cansancio y sin transporte: perder tiempo sale caro"),
+    ("Horario laboral", "07:00-18:00 (lunes a viernes)", 0.20, "tiempo escaso: cada minuto cuenta"),
+    ("Tarde-noche",     "18:00-24:00 (lunes a viernes)", 0.12, "ya has acabado, pero quieres llegar a casa"),
+    ("Fin de semana",   "sábado y domingo (desde las 07:00)", 0.05, "tiempo libre: te compensa ahorrar aunque tardes"),
+]
+
+def franja_actual():
+    """Mira el reloj del ordenador y devuelve el número de franja (0-3) que toca ahora."""
+    ahora = datetime.now()
+    if ahora.hour < 7:                 # madrugada manda sobre todo lo demás
+        return 0
+    if ahora.weekday() >= 5:           # weekday(): lunes=0 ... sábado=5, domingo=6
+        return 3
+    if ahora.hour < 18:
+        return 1
+    return 2
+
 def pedir_peso():
-    """Cuántos euros vale un minuto de tu tiempo. Si escribe algo raro, usamos 0.10."""
-    try:
-        peso = float(input("¿Cuántos € vale un minuto de tu tiempo? (ej. 0.10): ").replace(",", "."))
-        return peso if peso >= 0 else 0.10
-    except ValueError:
-        return 0.10
+    """Enseña la tabla de franjas y devuelve los € que vale un minuto de tu tiempo."""
+    print("\n¿Cuándo vas a hacer la compra? Cuánto vale tu tiempo:")
+    print(f"  {'':2}{'Franja':<16}{'Cuándo':<37}{'€/min':<7}Motivo")
+    for i, (nombre, cuando, peso, motivo) in enumerate(FRANJAS, start=1):
+        print(f"  {i}. {nombre:<16}{cuando:<37}{peso:<7.2f}{motivo}")
+    print("  5. Personalizado (escribes tú el valor)")
+    sugerida = franja_actual() + 1     # la que corresponde a la hora actual
+    eleccion = input(f"Elige 1-5 (Enter = {sugerida}, la de ahora mismo): ").strip() or str(sugerida)
+    if eleccion in ("1", "2", "3", "4"):
+        return FRANJAS[int(eleccion) - 1][2]
+    if eleccion == "5":
+        try:
+            peso = float(input("€ por minuto (ej. 0.10): ").replace(",", "."))
+            return peso if peso >= 0 else 0.10
+        except ValueError:
+            pass
+    print("  Opción no válida: uso 0.10 €/min.")
+    return 0.10
 
 def comparar(grafo, precios):
     lista = pedir_lista(precios)
