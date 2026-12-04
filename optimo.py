@@ -1,10 +1,10 @@
 # optimo.py
-from itertools import permutations
+from itertools import permutations   # genera todos los órdenes posibles de visita
 from db import cargar_grafo, cargar_precios
 from grafo import matriz_distancias
 from voraz import PESO_TIEMPO, minutos_ruta, resolver_voraz
 
-def resolver_optimo(lista, grafo, precios, poda=True, max_tiendas=4):
+def resolver_optimo(lista, grafo, precios, poda=True, max_tiendas=4, peso=PESO_TIEMPO):
     """Backtracking: decide para cada tienda si se visita o no.
     Devuelve la mejor solución y cuántos nodos del árbol se han explorado."""
     # Tiendas que venden algo de la lista
@@ -39,22 +39,17 @@ def resolver_optimo(lista, grafo, precios, poda=True, max_tiendas=4):
                          key=lambda t: precios[p][t]) for p in lista}
         euros = sum(precios[p][t] for p, t in compra.items())
         ruta, minutos = mejor_ruta(conjunto)
-        total = euros + PESO_TIEMPO * minutos
+        total = euros + peso * minutos
         if total < mejor["total"]:
             mejor.update(total=total, compra=compra, ruta=ruta, euros=euros, minutos=minutos)
 
     def backtrack(i, elegidas):
         """i = tienda que toca decidir; elegidas = tiendas incluidas hasta ahora."""
         nodos[0] += 1
-
         if poda:
             # PODA 0: no visitamos más de max_tiendas (nadie recorre 8 supermercados)
             if len(elegidas) > max_tiendas:
                 return
-            posibles = elegidas + tiendas[i:]
-            ...   # el resto queda igual
-        
-        if poda:
             posibles = elegidas + tiendas[i:]     # tiendas que aún podrían formar parte
             # PODA 1 (factibilidad): si ni con todas las posibles se cubre la lista, sin salida
             if not cubre(posibles):
@@ -65,9 +60,8 @@ def resolver_optimo(lista, grafo, precios, poda=True, max_tiendas=4):
             #   tiempo: ida y vuelta hasta la tienda elegida más lejana (no se puede tardar menos)
             cota_t = 2 * max((matriz["Casa"][t] for t in elegidas), default=0)
             # si ni siquiera en el mejor caso superamos la mejor solución, retrocedemos
-            if cota_e + PESO_TIEMPO * cota_t >= mejor["total"]:
+            if cota_e + peso * cota_t >= mejor["total"]:
                 return
-            
         if i == len(tiendas):                     # hemos decidido todas las tiendas
             if len(elegidas) <= max_tiendas and cubre(elegidas):
                 evaluar(elegidas)
@@ -91,4 +85,3 @@ if __name__ == "__main__":
     print("Compra óptima:", sol["compra"])
     print("Ruta óptima:", sol["ruta"])
     print(f"Nodos explorados: sin poda {n_sin} | con poda {n_con}")
-
