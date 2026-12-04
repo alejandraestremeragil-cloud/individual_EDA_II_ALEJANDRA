@@ -38,14 +38,14 @@ def gasto_compra(precios, compra):
     """Euros totales: suma el precio de cada producto en la tienda elegida."""
     return sum(precios[prod][tienda] for prod, tienda in compra.items())
 
-def resolver_voraz(lista, grafo, precios):
+def resolver_voraz(lista, grafo, precios, peso=PESO_TIEMPO):
     compra = tienda_mas_barata_por_producto(precios, lista)
     tiendas = set(compra.values())                 # tiendas distintas que hay que visitar
     matriz = matriz_distancias(grafo, ["Casa"] + list(tiendas))
     ruta = ruta_vecino_mas_cercano(matriz, tiendas)
     euros = gasto_compra(precios, compra)
     minutos = minutos_ruta(matriz, ruta)
-    total = euros + PESO_TIEMPO * minutos          # coste total = euros + tiempo valorado
+    total = euros + peso * minutos                 # coste total = euros + tiempo valorado
     return compra, ruta, euros, minutos, round(total, 2)
 
 if __name__ == "__main__":
