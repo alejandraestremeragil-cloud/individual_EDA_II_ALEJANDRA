@@ -30,6 +30,23 @@ def cargar_grafo():
             grafo.setdefault(t["destino"], {})[t["origen"]] = t["minutos"]
     return grafo
 
+def cargar_precios():
+    """Devuelve {producto: {tienda: euros}} a partir de las tablas precio, producto y tienda."""
+    precios = {}
+    with closing(get_conn()) as conn:
+        # JOIN: unimos precio con producto y tienda para tener los NOMBRES, no los ids
+        filas = conn.execute("""
+            SELECT p.nombre AS producto, t.nombre AS tienda, pr.euros
+            FROM precio pr
+            JOIN producto p ON p.id = pr.producto_id
+            JOIN tienda   t ON t.id = pr.tienda_id
+        """)
+        for f in filas:
+            # si el producto aún no está en el diccionario, creamos su diccionario interno
+            precios.setdefault(f["producto"], {})[f["tienda"]] = f["euros"]
+    return precios
+
+
 if __name__ == "__main__":
     init_db()
     print(cargar_grafo()["Casa"])
