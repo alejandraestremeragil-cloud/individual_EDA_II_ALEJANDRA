@@ -3,6 +3,7 @@
 # No sabe SQL ni Dijkstra: llama a los demás módulos (como en S13).
 import time
 from datetime import datetime
+from math import comb
 from db import init_db, cargar_grafo, cargar_precios
 from voraz import resolver_voraz
 from optimo import resolver_optimo
@@ -81,32 +82,35 @@ def explicar(nombre, T, P, nodos, k_voraz):
     T = tiendas candidatas, P = productos de la lista, nodos = nodos/estados medidos."""
     completo = 2 ** (T + 1) - 1         # nodos del árbol de decisiones completo
     if nombre == "Voraz":
-        return [f"Decide en un solo paso: cada producto, a su tienda más barata. No explora alternativas.",
+        return ["Decide en un solo paso: cada producto, a su tienda más barata. No explora alternativas.",
                 f"Coste: O(P·T) = {P}·{T} = {P * T} comparaciones (+ Dijkstra). Es el más rápido.",
                 f"Pero NO mira el tiempo al elegir y no respeta el máximo de {MAX_TIENDAS} tiendas (usa {k_voraz})."]
     if nombre == "Fuerza bruta":
         return [f"Prueba TODAS las combinaciones: cada tienda se visita o no, así que hay 2^T = 2^{T} = {2 ** T} combinaciones.",
-                f"Coste: O(2^T) ({completo} nodos del árbol). Cada tienda nueva DUPLICA el trabajo:",
+                f"Coste: O(2^T). Visita los {completo} nodos del árbol (2^{T + 1} - 1). Cada tienda nueva DUPLICA el trabajo:",
                 "con 30 tiendas serían " + format(2 ** 30, ",").replace(",", ".") + " combinaciones. Es exacto, pero muy costoso."]
     if nombre == "Backtracking + poda":
-        return [f"Recorre el mismo árbol de decisiones SÍ/NO, pero corta las ramas que ya no pueden ganar.",
-                f"Peor caso igual que la fuerza bruta, O(2^T); aquí visitó {nodos} de los {completo} nodos.",
-                f"Memoria pequeña: solo guarda la rama que está explorando."]
+        return ["Recorre el mismo árbol de decisiones SÍ/NO, pero corta las ramas que ya no pueden ganar.",
+                f"Peor caso igual que la fuerza bruta, O(2^T); aquí visitó {nodos} de los {completo} nodos ({100 * nodos // completo} %).",
+                "Memoria pequeña: solo guarda la rama que está explorando."]
     if nombre == "Branch and Bound":
-        return [f"Como el backtracking, pero con cola de prioridad: abre siempre la rama de menor cota",
-                f"y arranca con la solución del voraz como mejor conocida. Visitó {nodos} de los {completo} nodos.",
-                f"Gasta más memoria que el backtracking porque guarda la cola de ramas pendientes."]
+        return ["Como el backtracking, pero con cola de prioridad: abre siempre la rama de menor cota",
+                f"y arranca con la solución del voraz como mejor conocida. Visitó {nodos} de los {completo} nodos ({100 * nodos // completo} %).",
+                "Gasta más memoria que el backtracking porque guarda la cola de ramas pendientes."]
+    partes = [comb(T, k) * k for k in range(1, min(MAX_TIENDAS, T) + 1)]
     return [f"NO recorre el árbol de decisiones. Construye rutas por tamaño (1, 2, ... {MAX_TIENDAS} tiendas)",
-            f"y guarda cada subproblema (conjunto de tiendas + última tienda) para no recalcularlo.",
-            f"Coste: O(T^(M+1)) de tiempo y O(T^M) de memoria: guardó {nodos} ESTADOS (no son 'nodos' del árbol,",
-            f"por eso no se comparan con los demás). Cambia memoria por tiempo."]
+            "y guarda cada subproblema (conjunto de tiendas + última tienda) para no recalcularlo.",
+            f"Estados guardados: {' + '.join(map(str, partes))} = {nodos}  (para cada tamaño k: C({T},k)·k).",
+            "Coste: O(T^(M+1)) de tiempo y O(T^M) de memoria. Cambia memoria por tiempo;",
+            "sus 'estados' no son 'nodos' del árbol, por eso no se comparan con los demás."]
 
 def linea_solucion(sol):
     por_tienda = tiendas_de_la_compra(sol["compra"])
     compra = " | ".join(f"{t}: {', '.join(p)}" for t, p in por_tienda.items())
-    return [f"Compra: {compra}",
-            f"Ruta: {' -> '.join(sol['ruta'])}",
-            f"{sol['euros']:.2f} € + {sol['minutos']} min  =  coste total {sol['total']:.2f}"]
+    return ["-> Solución encontrada:",
+            f"   Compra: {compra}",
+            f"   Ruta: {' -> '.join(sol['ruta'])}",
+            f"   {sol['euros']:.2f} € + {sol['minutos']} min  =  coste total {sol['total']:.2f}"]
 
 def comparar(grafo, precios):
     lista = pedir_lista(precios)
@@ -116,6 +120,15 @@ def comparar(grafo, precios):
     peso = pedir_peso()
     T = len({t for p in lista for t in precios[p]})       # tiendas candidatas
     P = len(lista)
+    completo = 2 ** (T + 1) - 1
+
+    print("\n" + "=" * 78)
+    print("CÓMO LEER LOS NÚMEROS")
+    print(f"Hay T = {T} tiendas candidatas. Cada una se puede visitar (SÍ) o no (NO): eso forma un")
+    print("ÁRBOL DE DECISIONES. Un 'nodo' es una decisión parcial (p. ej. 'Mercadona sí, Dia no...').")
+    print(f"El árbol completo tiene 2^(T+1) - 1 = {completo} nodos. Los métodos se distinguen por")
+    print(f"cuántos de esos {completo} nodos necesitan visitar (la programación dinámica funciona distinto).")
+    print("=" * 78)
 
     # (nombre, tipo según S18, función que devuelve (solución, nodos explorados))
     metodos = [
@@ -132,29 +145,33 @@ def comparar(grafo, precios):
         ms = (time.perf_counter() - t0) * 1000            # y medimos cuánto tarda
         resultados.append((nombre, tipo, sol, nodos, ms))
 
-    # 1) Tabla resumen (cada método en su fila; la última columna lleva su propia unidad)
-    print(f"\n{'Método':<21}{'Tipo':<12}{'Gasto':>9}{'Minutos':>9}{'Coste total':>13}{'Tiempo':>11}  Trabajo realizado")
-    for nombre, tipo, sol, nodos, ms in resultados:
-        if nodos is None:
-            trabajo = "1 decisión por producto"
-        elif nombre == "Prog. dinámica":
-            trabajo = f"{nodos} estados guardados"
-        else:
-            trabajo = f"{nodos} nodos del árbol"
-        print(f"{nombre:<21}{tipo:<12}{sol['euros']:>7.2f} €{sol['minutos']:>9}{sol['total']:>13.2f}{ms:>8.2f} ms  {trabajo}")
-
-    # 2) Cada método por separado: qué hace, cuánto cuesta y qué solución encuentra
+    # 1) Cada método por separado: qué hace, cuánto cuesta y qué solución encuentra
     k_voraz = len(set(resultados[0][2]["compra"].values()))
     for nombre, tipo, sol, nodos, ms in resultados:
         print(f"\n=== {nombre.upper()} ({tipo}) ===")
         for linea in explicar(nombre, T, P, nodos, k_voraz) + linea_solucion(sol):
             print("  " + linea)
 
+    # 2) Resumen final en una tabla
+    mejor = min(sol["total"] for _, _, sol, _, _ in resultados)
+    print("\n" + "=" * 78)
+    print("RESUMEN")
+    print(f"{'Método':<21}{'Tipo':<12}{'Coste total':>12}{'Frente al mejor':>17}{'Tiempo':>10}   Trabajo realizado")
+    for nombre, tipo, sol, nodos, ms in resultados:
+        if nodos is None:
+            trabajo = f"{P * T} comparaciones"
+        elif nombre == "Prog. dinámica":
+            trabajo = f"{nodos} estados guardados"
+        else:
+            trabajo = f"{nodos} de {completo} nodos"
+        dif = sol["total"] - mejor
+        print(f"{nombre:<21}{tipo:<12}{sol['total']:>12.2f}{('MEJOR' if dif <= 0.005 else '+' + format(dif, '.2f')):>17}{ms:>7.2f} ms   {trabajo}")
+
     # 3) Veredicto: ¿quién consigue el mejor coste? (el voraz no siempre pierde)
     voraz = resultados[0][2]
     exacto = resultados[2][2]
     totales = {round(sol["total"], 2) for _, tipo, sol, _, _ in resultados if tipo == "exacto"}
-    print("\n=== VEREDICTO ===")
+    print()
     if len(totales) == 1:
         print(f"Los 4 métodos exactos coinciden: coste total {totales.pop():.2f}")
     else:
@@ -167,33 +184,57 @@ def comparar(grafo, precios):
     else:
         print(f"Los exactos ganan: te ahorran {diferencia:.2f} de coste total frente al voraz.")
 
-    if input("\n¿Dibujar las rutas en un gráfico? (s/n): ").strip().lower() == "s":
-        from dibujo import dibujar_rutas   # import aquí para no exigir matplotlib si no se usa
+    if input("\n¿Dibujar el árbol de decisiones (cómo visita y poda cada método)? (s/n): ").strip().lower() == "s":
+        from dibujo import dibujar_arboles     # import aquí para no exigir matplotlib si no se usa
+        from arbol import trazar_backtracking, trazar_bb
+        dibujar_arboles([("Backtracking + poda", trazar_backtracking(lista, grafo, precios, peso, MAX_TIENDAS)),
+                         ("Branch and Bound", trazar_bb(lista, grafo, precios, peso, MAX_TIENDAS))], completo)
+    if input("¿Dibujar las rutas en el mapa? (s/n): ").strip().lower() == "s":
+        from dibujo import dibujar_rutas
         dibujar_rutas(grafo, [("Voraz", voraz), ("Exacto", exacto)])
 
 # Listas de ejemplo para ver CUÁNDO gana cada método
 LISTAS_EJEMPLO = {
-    "Básicos (leche, pan, pasta)":  ["leche", "pan", "pasta"],
-    "Leche y yogures":              ["leche", "yogures"],
-    "Pollo y aceite":               ["pollo", "aceite"],
-    "Compra semanal (6 productos)": ["leche", "pan", "huevos", "pollo", "manzanas", "aceite"],
+    "Básicos":              ["leche", "pan", "pasta"],
+    "Leche y yogures":      ["leche", "yogures"],
+    "Pollo y aceite":       ["pollo", "aceite"],
+    "Compra semanal":       ["leche", "pan", "huevos", "pollo", "manzanas", "aceite"],
 }
 
 def escenarios(grafo, precios):
-    """Compara voraz y exacto para varias listas y para cada franja horaria."""
-    pesos = [(0.0, "Tiempo gratis")] + [(f[2], f[0]) for f in reversed(FRANJAS)]
-    print("\nCelda = cuánto AHORRA el óptimo frente al voraz (en coste total). 'voraz basta' = empatan.")
-    print(f"\n{'Lista':<31}" + "".join(f"{n + ' ' + format(p, '.2f'):>22}" for p, n in pesos))
+    """Voraz contra exacto, para varias listas y para distintos valores del tiempo."""
+    pesos = [("Tiempo gratis", 0.0)] + [(f[0], f[2]) for f in reversed(FRANJAS)]
+    print("\nPara cada lista y cada valor de tu minuto: qué tiendas y minutos usa cada método,")
+    print("y cuál gana. 'EMPATE' = el voraz ya es tan bueno como el exacto.")
+    curvas = {}
     for nombre, lista in LISTAS_EJEMPLO.items():
-        fila = f"{nombre:<31}"
-        for peso, _ in pesos:
+        print(f"\n>>> {nombre}: {', '.join(lista)}")
+        print(f"    {'Franja':<17}{'€/min':>5}  |  {'VORAZ':<24}|  {'EXACTO':<24}|  Resultado")
+        for franja, peso in pesos:
             _, _, e, m, _ = resolver_voraz(lista, grafo, precios, peso)
             sol, _ = resolver_optimo(lista, grafo, precios, peso=peso)
-            dif = (e + peso * m) - sol["total"]
-            fila += f"{('voraz basta' if dif <= 0.005 else format(dif, '.2f')):>22}"
-        print(fila)
-    print("\nMoraleja: si lo que necesitas está barato en la tienda cercana, o tu tiempo no cuesta,")
-    print("el voraz basta. Cuando las tiendas baratas están lejos y tu tiempo vale, ganan los exactos.")
+            kv = len(set(resolver_voraz(lista, grafo, precios, peso)[0].values()))
+            ke = len(set(sol["compra"].values()))
+            tv, to = e + peso * m, sol["total"]
+            res = "EMPATE: el voraz basta" if tv - to <= 0.005 else f"el exacto ahorra {tv - to:.2f}"
+            print(f"    {franja:<17}{peso:>5.2f}  |  {kv} tienda(s) {m:>3} min {tv:>6.2f} |  "
+                  f"{ke} tienda(s) {sol['minutos']:>3} min {to:>6.2f} |  {res}")
+        # curva completa (0 a 0.35) para el gráfico
+        xs = [i / 100 for i in range(0, 36)]
+        cv, co = [], []
+        for p in xs:
+            _, _, e, m, _ = resolver_voraz(lista, grafo, precios, p)
+            cv.append(e + p * m)
+            co.append(resolver_optimo(lista, grafo, precios, peso=p)[0]["total"])
+        curvas[f"{nombre} ({', '.join(lista)})"] = (xs, cv, co)
+    print("\nCómo leerlo: el voraz siempre elige las MISMAS tiendas (las más baratas), así que")
+    print("tarda siempre lo mismo. El exacto se adapta: cuanto más vale tu minuto, menos tiendas")
+    print("y menos minutos. Donde los costes coinciden, el voraz basta.")
+    print("(Con 'Tiempo gratis' los minutos no cuentan, así que a igualdad de coste cada método")
+    print("puede acabar en una solución distinta: no es un error.)")
+    if input("\n¿Dibujar la gráfica de cuándo gana cada uno? (s/n): ").strip().lower() == "s":
+        from dibujo import dibujar_escenarios
+        dibujar_escenarios(curvas, [(f[0], f[2]) for f in FRANJAS])
 
 def main():
     init_db()                       # recrea la base de datos desde datos.sql
