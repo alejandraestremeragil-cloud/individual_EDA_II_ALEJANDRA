@@ -108,8 +108,8 @@ def main():
         print("\n=== Optimizador de la compra ===")
         for k, (texto, _) in opciones.items():
             print(k, texto)
-        eleccion = input("Opción (q para salir): ")
-        if eleccion == "q":
+        eleccion = input("Opción (3 para salir): ")
+        if eleccion == "3":
             break
         opciones.get(eleccion, ("", lambda: print("No existe")))[1]()
 
