@@ -15,13 +15,6 @@ def tiendas_de_la_compra(compra):
         por_tienda.setdefault(tienda, []).append(producto)
     return por_tienda
 
-def mostrar(titulo, compra, ruta, euros, minutos, total):
-    print(f"\n--- {titulo} ---")
-    for tienda, productos in tiendas_de_la_compra(compra).items():
-        print(f"  {tienda}: {', '.join(productos)}")
-    print("  Ruta:", " -> ".join(ruta))
-    print(f"  Gasto: {euros:.2f} € | Tiempo: {minutos} min | Coste total: {total:.2f}")
-
 def pedir_lista(precios):
     """Pide los productos por teclado y se queda solo con los que existen."""
     print("Productos disponibles:", ", ".join(sorted(precios)))
@@ -81,12 +74,48 @@ def _voraz(lista, grafo, precios, peso):
     return {"compra": compra, "ruta": ruta, "euros": euros, "minutos": minutos,
             "total": euros + peso * minutos}, None
 
+MAX_TIENDAS = 4                         # el mismo límite que usan los métodos exactos
+
+def explicar(nombre, T, P, nodos, k_voraz):
+    """Texto de qué hace cada método y CUÁNTO CUESTA, con los números de esta compra.
+    T = tiendas candidatas, P = productos de la lista, nodos = nodos/estados medidos."""
+    completo = 2 ** (T + 1) - 1         # nodos del árbol de decisiones completo
+    if nombre == "Voraz":
+        return [f"Decide en un solo paso: cada producto, a su tienda más barata. No explora alternativas.",
+                f"Coste: O(P·T) = {P}·{T} = {P * T} comparaciones (+ Dijkstra). Es el más rápido.",
+                f"Pero NO mira el tiempo al elegir y no respeta el máximo de {MAX_TIENDAS} tiendas (usa {k_voraz})."]
+    if nombre == "Fuerza bruta":
+        return [f"Prueba TODAS las combinaciones: cada tienda se visita o no, así que hay 2^T = 2^{T} = {2 ** T} combinaciones.",
+                f"Coste: O(2^T) ({completo} nodos del árbol). Cada tienda nueva DUPLICA el trabajo:",
+                "con 30 tiendas serían " + format(2 ** 30, ",").replace(",", ".") + " combinaciones. Es exacto, pero muy costoso."]
+    if nombre == "Backtracking + poda":
+        return [f"Recorre el mismo árbol de decisiones SÍ/NO, pero corta las ramas que ya no pueden ganar.",
+                f"Peor caso igual que la fuerza bruta, O(2^T); aquí visitó {nodos} de los {completo} nodos.",
+                f"Memoria pequeña: solo guarda la rama que está explorando."]
+    if nombre == "Branch and Bound":
+        return [f"Como el backtracking, pero con cola de prioridad: abre siempre la rama de menor cota",
+                f"y arranca con la solución del voraz como mejor conocida. Visitó {nodos} de los {completo} nodos.",
+                f"Gasta más memoria que el backtracking porque guarda la cola de ramas pendientes."]
+    return [f"NO recorre el árbol de decisiones. Construye rutas por tamaño (1, 2, ... {MAX_TIENDAS} tiendas)",
+            f"y guarda cada subproblema (conjunto de tiendas + última tienda) para no recalcularlo.",
+            f"Coste: O(T^(M+1)) de tiempo y O(T^M) de memoria: guardó {nodos} ESTADOS (no son 'nodos' del árbol,",
+            f"por eso no se comparan con los demás). Cambia memoria por tiempo."]
+
+def linea_solucion(sol):
+    por_tienda = tiendas_de_la_compra(sol["compra"])
+    compra = " | ".join(f"{t}: {', '.join(p)}" for t, p in por_tienda.items())
+    return [f"Compra: {compra}",
+            f"Ruta: {' -> '.join(sol['ruta'])}",
+            f"{sol['euros']:.2f} € + {sol['minutos']} min  =  coste total {sol['total']:.2f}"]
+
 def comparar(grafo, precios):
     lista = pedir_lista(precios)
     if not lista:
         print("Lista vacía.")
         return
     peso = pedir_peso()
+    T = len({t for p in lista for t in precios[p]})       # tiendas candidatas
+    P = len(lista)
 
     # (nombre, tipo según S18, función que devuelve (solución, nodos explorados))
     metodos = [
@@ -103,32 +132,68 @@ def comparar(grafo, precios):
         ms = (time.perf_counter() - t0) * 1000            # y medimos cuánto tarda
         resultados.append((nombre, tipo, sol, nodos, ms))
 
-    print(f"\n{'Método':<21}{'Tipo':<12}{'Gasto':>9}{'Minutos':>9}{'Coste total':>13}{'Tiempo':>11}{'Nodos/estados':>15}")
+    # 1) Tabla resumen (cada método en su fila; la última columna lleva su propia unidad)
+    print(f"\n{'Método':<21}{'Tipo':<12}{'Gasto':>9}{'Minutos':>9}{'Coste total':>13}{'Tiempo':>11}  Trabajo realizado")
     for nombre, tipo, sol, nodos, ms in resultados:
-        n = "-" if nodos is None else nodos
-        print(f"{nombre:<21}{tipo:<12}{sol['euros']:>7.2f} €{sol['minutos']:>9}{sol['total']:>13.2f}{ms:>8.2f} ms{n:>15}")
+        if nodos is None:
+            trabajo = "1 decisión por producto"
+        elif nombre == "Prog. dinámica":
+            trabajo = f"{nodos} estados guardados"
+        else:
+            trabajo = f"{nodos} nodos del árbol"
+        print(f"{nombre:<21}{tipo:<12}{sol['euros']:>7.2f} €{sol['minutos']:>9}{sol['total']:>13.2f}{ms:>8.2f} ms  {trabajo}")
 
+    # 2) Cada método por separado: qué hace, cuánto cuesta y qué solución encuentra
+    k_voraz = len(set(resultados[0][2]["compra"].values()))
+    for nombre, tipo, sol, nodos, ms in resultados:
+        print(f"\n=== {nombre.upper()} ({tipo}) ===")
+        for linea in explicar(nombre, T, P, nodos, k_voraz) + linea_solucion(sol):
+            print("  " + linea)
+
+    # 3) Veredicto: ¿quién consigue el mejor coste? (el voraz no siempre pierde)
     voraz = resultados[0][2]
-    optimo = resultados[2][2]
-    mostrar("VORAZ (cada producto donde es más barato)", voraz["compra"], voraz["ruta"],
-            voraz["euros"], voraz["minutos"], voraz["total"])
-    mostrar("ÓPTIMO", optimo["compra"], optimo["ruta"],
-            optimo["euros"], optimo["minutos"], optimo["total"])
-
-    # Los 4 métodos exactos deben dar el mismo coste total: si no, hay un error
+    exacto = resultados[2][2]
     totales = {round(sol["total"], 2) for _, tipo, sol, _, _ in resultados if tipo == "exacto"}
+    print("\n=== VEREDICTO ===")
     if len(totales) == 1:
-        print(f"\nLos 4 métodos exactos coinciden: coste total {totales.pop():.2f}")
+        print(f"Los 4 métodos exactos coinciden: coste total {totales.pop():.2f}")
     else:
-        print("\n¡Atención! Los métodos exactos no coinciden:", totales)
-    ahorro = voraz["total"] - optimo["total"]
-    if ahorro > 0.005:
-        print(f"El óptimo te ahorra {ahorro:.2f} de coste total frente al voraz.")
+        print("¡Atención! Los métodos exactos no coinciden:", totales)
+    diferencia = voraz["total"] - exacto["total"]
+    if diferencia <= 0.005 and k_voraz <= MAX_TIENDAS:
+        print("Aquí el voraz ya consigue el mejor coste: no hace falta nada más complejo.")
+    elif diferencia <= 0.005:
+        print(f"El voraz sale igual o mejor, pero usa {k_voraz} tiendas (más del límite de {MAX_TIENDAS}).")
     else:
-        print("En este caso el voraz ya era óptimo (o mejor, si se salta el límite de 4 tiendas).")
+        print(f"Los exactos ganan: te ahorran {diferencia:.2f} de coste total frente al voraz.")
+
     if input("\n¿Dibujar las rutas en un gráfico? (s/n): ").strip().lower() == "s":
-        from dibujo import dibujar_rutas
-        dibujar_rutas(grafo, [("Voraz", voraz), ("Óptimo", optimo)])
+        from dibujo import dibujar_rutas   # import aquí para no exigir matplotlib si no se usa
+        dibujar_rutas(grafo, [("Voraz", voraz), ("Exacto", exacto)])
+
+# Listas de ejemplo para ver CUÁNDO gana cada método
+LISTAS_EJEMPLO = {
+    "Básicos (leche, pan, pasta)":  ["leche", "pan", "pasta"],
+    "Leche y yogures":              ["leche", "yogures"],
+    "Pollo y aceite":               ["pollo", "aceite"],
+    "Compra semanal (6 productos)": ["leche", "pan", "huevos", "pollo", "manzanas", "aceite"],
+}
+
+def escenarios(grafo, precios):
+    """Compara voraz y exacto para varias listas y para cada franja horaria."""
+    pesos = [(0.0, "Tiempo gratis")] + [(f[2], f[0]) for f in reversed(FRANJAS)]
+    print("\nCelda = cuánto AHORRA el óptimo frente al voraz (en coste total). 'voraz basta' = empatan.")
+    print(f"\n{'Lista':<31}" + "".join(f"{n + ' ' + format(p, '.2f'):>22}" for p, n in pesos))
+    for nombre, lista in LISTAS_EJEMPLO.items():
+        fila = f"{nombre:<31}"
+        for peso, _ in pesos:
+            _, _, e, m, _ = resolver_voraz(lista, grafo, precios, peso)
+            sol, _ = resolver_optimo(lista, grafo, precios, peso=peso)
+            dif = (e + peso * m) - sol["total"]
+            fila += f"{('voraz basta' if dif <= 0.005 else format(dif, '.2f')):>22}"
+        print(fila)
+    print("\nMoraleja: si lo que necesitas está barato en la tienda cercana, o tu tiempo no cuesta,")
+    print("el voraz basta. Cuando las tiendas baratas están lejos y tu tiempo vale, ganan los exactos.")
 
 def main():
     init_db()                       # recrea la base de datos desde datos.sql
@@ -137,6 +202,7 @@ def main():
     opciones = {
         "1": ("Ver productos y precios", lambda: [print(p, precios[p]) for p in sorted(precios)]),
         "2": ("Planificar mi compra (compara todos los métodos)", lambda: comparar(grafo, precios)),
+        "3": ("¿Cuándo gana el voraz? (escenarios)", lambda: escenarios(grafo, precios)),
     }
     while True:
         print("\n=== Optimizador de la compra ===")

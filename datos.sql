@@ -60,3 +60,8 @@ INSERT INTO tramo VALUES
   ('Casa','Mercadona',5),  ('Casa','Dia',7),         ('Casa','Carrefour',12),
   ('Mercadona','Dia',4),   ('Mercadona','Carrefour',8), ('Dia','Carrefour',6),
   ('Carrefour','Lidl',7),  ('Carrefour','Alcampo',10),  ('Lidl','Alcampo',9);
+
+-- Ajuste de realismo: en el súper de al lado (Mercadona) los básicos salen baratos
+UPDATE precio SET euros = 0.78 WHERE tienda_id = 1 AND producto_id = 1;  -- leche
+UPDATE precio SET euros = 0.58 WHERE tienda_id = 1 AND producto_id = 2;  -- pan
+UPDATE precio SET euros = 0.78 WHERE tienda_id = 1 AND producto_id = 4;  -- pasta
