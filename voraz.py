@@ -1,13 +1,14 @@
 from db import cargar_grafo, cargar_precios
 from grafo import matriz_distancias
 
+# Lo que vale tu tiempo: euros por cada minuto de ruta.
 # Es el parámetro que une precio y tiempo en un solo número (coste total)
 PESO_TIEMPO = 0.10
 
 def tienda_mas_barata_por_producto(precios, lista):
     """VORAZ nº1: cada producto se compra en la tienda donde cuesta menos,
     sin pensar en lo lejos que esté. Decisión local, no vuelve atrás.
-    Tiempo: O(P * T)   (para cada producto, un min() sobre las tiendas que lo venden)
+    Tiempo: O(P * n)   (para cada producto, un min() sobre las tiendas que lo venden)
     Espacio: O(P)      (el diccionario compra)."""
     compra = {}
     for producto in lista:
@@ -45,8 +46,8 @@ def gasto_compra(precios, compra):
 
 def resolver_voraz(lista, grafo, precios, peso=PESO_TIEMPO):
     """Resuelve la compra con la estrategia voraz.
-    Tiempo TOTAL: O(P*T + k (V + E) log V + k^2)
-        - O(P*T): elegir la tienda más barata de cada producto
+    Tiempo TOTAL: O(P*n + k (V + E) log V + k^2)
+        - O(P*n): elegir la tienda más barata de cada producto
         - O(k (V+E) log V): matriz de distancias (k+1 Dijkstras)
         - O(k^2): ruta del vecino más cercano
       En la práctica domina el Dijkstra y es casi instantáneo (ver benchmark.py).
