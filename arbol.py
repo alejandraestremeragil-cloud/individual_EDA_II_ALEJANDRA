@@ -1,6 +1,3 @@
-# arbol.py  (registra el árbol de decisiones de cada método para poder dibujarlo)
-# Repite la lógica de optimo.py (backtracking) y metodos.py (Branch and Bound), pero
-# apuntando cada nodo: qué decisión se tomó, en qué orden se visitó y por qué se cortó.
 import heapq
 from itertools import permutations
 from voraz import PESO_TIEMPO, minutos_ruta, resolver_voraz

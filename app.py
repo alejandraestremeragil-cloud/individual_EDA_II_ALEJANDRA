@@ -1,6 +1,3 @@
-# app.py
-# Menú de la aplicación: lo único que habla con el usuario.
-# No sabe SQL ni Dijkstra: llama a los demás módulos (como en S13).
 import time
 from datetime import datetime
 from math import comb

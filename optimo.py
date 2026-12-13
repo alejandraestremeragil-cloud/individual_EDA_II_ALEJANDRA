@@ -1,7 +1,4 @@
-# optimo.py
-# Notación: T = tiendas que venden algo de la lista, P = productos de la lista,
-# k = tiendas de una solución, M = max_tiendas (4), V = nodos del mapa, E = aristas.
-from itertools import permutations   # genera todos los órdenes posibles de visita
+from itertools import permutations
 from db import cargar_grafo, cargar_precios
 from grafo import matriz_distancias
 from voraz import PESO_TIEMPO, minutos_ruta, resolver_voraz

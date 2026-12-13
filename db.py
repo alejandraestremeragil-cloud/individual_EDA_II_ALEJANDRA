@@ -1,30 +1,23 @@
-# db.py  (conexión + cargar datos + cargar el grafo + cargar precios)
-#
-# NOTACIÓN (la usamos en todos los archivos):
-#   V = nodos del mapa (Casa + tiendas)     E = tramos (aristas)
-#   T = tiendas que venden algo de la lista  P = productos de la lista de la compra
-#   R = filas de la tabla precio             k = tiendas elegidas en una solución
-#   M = máximo de tiendas permitido (max_tiendas = 4)
 import sqlite3
 import os
-from contextlib import closing   # cierra la conexión automáticamente
+from contextlib import closing
 
-DB_PATH = "compra.db"            # el fichero donde SQLite guarda todo
+DB_PATH = "compra.db"
 
 def get_conn():
     conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row            # permite fila["nombre"] en vez de fila[1]
-    conn.execute("PRAGMA foreign_keys = ON")  # activa las claves foráneas (integridad)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 def init_db():
     """Crea la base de datos leyendo datos.sql. Borra el fichero antes para empezar limpio.
     Tiempo: O(filas del script)   Espacio: O(tamaño de datos.sql), se lee entero en memoria."""
     if os.path.exists(DB_PATH):
-        os.remove(DB_PATH)                    # evita errores de 'tabla ya existe'
-    with closing(get_conn()) as conn, conn:   # 'with conn' hace commit al terminar
+        os.remove(DB_PATH)
+    with closing(get_conn()) as conn, conn:
         with open("datos.sql", encoding="utf-8") as f:
-            conn.executescript(f.read())      # ejecuta todo el script de una vez
+            conn.executescript(f.read())
 
 def cargar_grafo():
     """Convierte la tabla tramo en una lista de adyacencia: {nodo: {vecino: minutos}}.
@@ -34,9 +27,7 @@ def cargar_grafo():
     grafo = {}
     with closing(get_conn()) as conn:
         for t in conn.execute("SELECT origen, destino, minutos FROM tramo"):
-            # setdefault crea el diccionario interno si el nodo aún no existe
             grafo.setdefault(t["origen"], {})[t["destino"]] = t["minutos"]
-            # la tabla solo guarda una dirección, así que añadimos la vuelta
             grafo.setdefault(t["destino"], {})[t["origen"]] = t["minutos"]
     return grafo
 

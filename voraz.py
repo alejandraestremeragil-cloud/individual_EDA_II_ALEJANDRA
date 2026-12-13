@@ -1,10 +1,6 @@
-# voraz.py
-# Notación: P = productos de la lista, T = tiendas, k = tiendas distintas que usa el voraz
-# (k <= min(P, T)), V = nodos del mapa, E = aristas.
 from db import cargar_grafo, cargar_precios
 from grafo import matriz_distancias
 
-# Lo que vale tu tiempo: euros por cada minuto de ruta.
 # Es el parámetro que une precio y tiempo en un solo número (coste total)
 PESO_TIEMPO = 0.10
 
