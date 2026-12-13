@@ -1,5 +1,5 @@
 # metodos.py  (Branch and Bound y Programación Dinámica)
-# Notación: T = tiendas que venden algo de la lista, P = productos de la lista,
+# Notación: n = tiendas que venden algo de la lista, P = productos de la lista,
 # k = tiendas de una solución, M = max_tiendas (4), V = nodos del mapa, E = aristas.
 import heapq                         # cola de prioridad (Branch and Bound)
 from itertools import permutations
@@ -37,7 +37,7 @@ def branch_and_bound(lista, grafo, precios, max_tiendas=4, peso=PESO_TIEMPO):
     Tiempo: en el peor caso igual que el backtracking (el mismo árbol de decisiones SÍ/NO),
             más O(log n) por cada operación del heap; en la práctica explora menos nodos.
     Espacio: O(nodos en la cola), que puede llegar a ser mayor que el backtracking
-            (el backtracking solo guarda la rama actual: O(T^2)). Es su contrapartida."""
+            (el backtracking solo guarda la rama actual: O(n^2)). Es su contrapartida."""
     tiendas, matriz = _preparar(lista, grafo, precios)
     mejor = {"total": float("inf")}
 
@@ -48,7 +48,7 @@ def branch_and_bound(lista, grafo, precios, max_tiendas=4, peso=PESO_TIEMPO):
 
     def cota(elegidas, i):
         """Límite inferior del coste de CUALQUIER solución que salga de esta rama.
-        Devuelve infinito si la rama no puede dar una solución válida.  O(P * T)."""
+        Devuelve infinito si la rama no puede dar una solución válida.  O(P * n)."""
         if len(elegidas) > max_tiendas:
             return float("inf")
         posibles = elegidas + tiendas[i:]
@@ -97,10 +97,10 @@ def programacion_dinamica(lista, grafo, precios, max_tiendas=4, peso=PESO_TIEMPO
     subproblema se calcula UNA vez aunque aparezca en muchas rutas (subproblemas
     solapados), que es lo que la fuerza bruta recalcula una y otra vez.
 
-    Tiempo: O(T^(M+1))  con límite de M tiendas (hay O(T^M) estados y cada uno
-            tiene como mucho T transiciones). Sin límite: O(2^T * T^2) (Held-Karp), frente
-            a O(T!) de probar todas las permutaciones.
-    Espacio: O(T^M) estados guardados (sin límite: O(2^T * T)). Es su contrapartida:
+    Tiempo: O(n^(M+1))  con límite de M tiendas (hay O(n^M) estados y cada uno
+            tiene como mucho n transiciones). Sin límite: O(2^n * n^2) (Held-Karp), frente
+            a O(n!) de probar todas las permutaciones.
+    Espacio: O(n^M) estados guardados (sin límite: O(2^n * n)). Es su contrapartida:
             gasta memoria para ganar tiempo.
     Los conjuntos se guardan como números binarios (máscaras): el bit j vale 1 si la
     tienda j está en el conjunto."""
