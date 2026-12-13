@@ -1,3 +1,6 @@
+# app.py
+# Menú de la aplicación: lo único que habla con el usuario.
+# No sabe SQL ni Dijkstra: llama a los demás módulos (como en S13).
 import time
 from datetime import datetime
 from math import comb
@@ -74,31 +77,31 @@ def _voraz(lista, grafo, precios, peso):
 
 MAX_TIENDAS = 4                         # el mismo límite que usan los métodos exactos
 
-def explicar(nombre, T, P, nodos, k_voraz):
+def explicar(nombre, n, P, nodos, k_voraz):
     """Texto de qué hace cada método y CUÁNTO CUESTA, con los números de esta compra.
-    T = tiendas candidatas, P = productos de la lista, nodos = nodos/estados medidos."""
-    completo = 2 ** (T + 1) - 1         # nodos del árbol de decisiones completo
+    n = tiendas candidatas, P = productos de la lista, nodos = nodos/estados medidos."""
+    completo = 2 ** (n + 1) - 1         # nodos del árbol de decisiones completo
     if nombre == "Voraz":
         return ["Decide en un solo paso: cada producto, a su tienda más barata. No explora alternativas.",
-                f"Coste: O(P·T) = {P}·{T} = {P * T} comparaciones (+ Dijkstra). Es el más rápido.",
+                f"Coste: O(P·n) = {P}·{n} = {P * n} comparaciones (+ Dijkstra). Es el más rápido.",
                 f"Pero NO mira el tiempo al elegir y no respeta el máximo de {MAX_TIENDAS} tiendas (usa {k_voraz})."]
     if nombre == "Fuerza bruta":
-        return [f"Prueba TODAS las combinaciones: cada tienda se visita o no, así que hay 2^T = 2^{T} = {2 ** T} combinaciones.",
-                f"Coste: O(2^T). Visita los {completo} nodos del árbol (2^{T + 1} - 1). Cada tienda nueva DUPLICA el trabajo:",
+        return [f"Prueba TODAS las combinaciones: cada tienda se visita o no, así que hay 2^n = 2^{n} = {2 ** n} combinaciones.",
+                f"Coste: O(2^n). Visita los {completo} nodos del árbol (2^{n + 1} - 1). Cada tienda nueva DUPLICA el trabajo:",
                 "con 30 tiendas serían " + format(2 ** 30, ",").replace(",", ".") + " combinaciones. Es exacto, pero muy costoso."]
     if nombre == "Backtracking + poda":
         return ["Recorre el mismo árbol de decisiones SÍ/NO, pero corta las ramas que ya no pueden ganar.",
-                f"Peor caso igual que la fuerza bruta, O(2^T); aquí visitó {nodos} de los {completo} nodos ({100 * nodos // completo} %).",
+                f"Peor caso igual que la fuerza bruta, O(2^n); aquí visitó {nodos} de los {completo} nodos ({100 * nodos // completo} %).",
                 "Memoria pequeña: solo guarda la rama que está explorando."]
     if nombre == "Branch and Bound":
         return ["Como el backtracking, pero con cola de prioridad: abre siempre la rama de menor cota",
                 f"y arranca con la solución del voraz como mejor conocida. Visitó {nodos} de los {completo} nodos ({100 * nodos // completo} %).",
                 "Gasta más memoria que el backtracking porque guarda la cola de ramas pendientes."]
-    partes = [comb(T, k) * k for k in range(1, min(MAX_TIENDAS, T) + 1)]
+    partes = [comb(n, k) * k for k in range(1, min(MAX_TIENDAS, n) + 1)]
     return [f"NO recorre el árbol de decisiones. Construye rutas por tamaño (1, 2, ... {MAX_TIENDAS} tiendas)",
             "y guarda cada subproblema (conjunto de tiendas + última tienda) para no recalcularlo.",
-            f"Estados guardados: {' + '.join(map(str, partes))} = {nodos}  (para cada tamaño k: C({T},k)·k).",
-            "Coste: O(T^(M+1)) de tiempo y O(T^M) de memoria. Cambia memoria por tiempo;",
+            f"Estados guardados: {' + '.join(map(str, partes))} = {nodos}  (para cada tamaño k: C({n},k)·k).",
+            "Coste: O(n^(M+1)) de tiempo y O(n^M) de memoria. Cambia memoria por tiempo;",
             "sus 'estados' no son 'nodos' del árbol, por eso no se comparan con los demás."]
 
 def linea_solucion(sol):
@@ -115,15 +118,15 @@ def comparar(grafo, precios):
         print("Lista vacía.")
         return
     peso = pedir_peso()
-    T = len({t for p in lista for t in precios[p]})       # tiendas candidatas
+    n = len({t for p in lista for t in precios[p]})       # tiendas candidatas
     P = len(lista)
-    completo = 2 ** (T + 1) - 1
+    completo = 2 ** (n + 1) - 1
 
     print("\n" + "=" * 78)
     print("CÓMO LEER LOS NÚMEROS")
-    print(f"Hay T = {T} tiendas candidatas. Cada una se puede visitar (SÍ) o no (NO): eso forma un")
+    print(f"Hay n = {n} tiendas candidatas. Cada una se puede visitar (SÍ) o no (NO): eso forma un")
     print("ÁRBOL DE DECISIONES. Un 'nodo' es una decisión parcial (p. ej. 'Mercadona sí, Dia no...').")
-    print(f"El árbol completo tiene 2^(T+1) - 1 = {completo} nodos. Los métodos se distinguen por")
+    print(f"El árbol completo tiene 2^(n+1) - 1 = {completo} nodos. Los métodos se distinguen por")
     print(f"cuántos de esos {completo} nodos necesitan visitar (la programación dinámica funciona distinto).")
     print("=" * 78)
 
@@ -146,7 +149,7 @@ def comparar(grafo, precios):
     k_voraz = len(set(resultados[0][2]["compra"].values()))
     for nombre, tipo, sol, nodos, ms in resultados:
         print(f"\n=== {nombre.upper()} ({tipo}) ===")
-        for linea in explicar(nombre, T, P, nodos, k_voraz) + linea_solucion(sol):
+        for linea in explicar(nombre, n, P, nodos, k_voraz) + linea_solucion(sol):
             print("  " + linea)
 
     # 2) Resumen final en una tabla
@@ -156,7 +159,7 @@ def comparar(grafo, precios):
     print(f"{'Método':<21}{'Tipo':<12}{'Coste total':>12}{'Frente al mejor':>17}{'Tiempo':>10}   Trabajo realizado")
     for nombre, tipo, sol, nodos, ms in resultados:
         if nodos is None:
-            trabajo = f"{P * T} comparaciones"
+            trabajo = f"{P * n} comparaciones"
         elif nombre == "Prog. dinámica":
             trabajo = f"{nodos} estados guardados"
         else:
