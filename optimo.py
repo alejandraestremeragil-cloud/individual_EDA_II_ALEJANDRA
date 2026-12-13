@@ -1,4 +1,7 @@
-from itertools import permutations
+# optimo.py
+# Notación: n = tiendas que venden algo de la lista, P = productos de la lista,
+# k = tiendas de una solución, M = max_tiendas (4), V = nodos del mapa, E = aristas.
+from itertools import permutations   # genera todos los órdenes posibles de visita
 from db import cargar_grafo, cargar_precios
 from grafo import matriz_distancias
 from voraz import PESO_TIEMPO, minutos_ruta, resolver_voraz
@@ -8,21 +11,21 @@ def resolver_optimo(lista, grafo, precios, poda=True, max_tiendas=4, peso=PESO_T
     Devuelve la mejor solución y cuántos nodos del árbol se han explorado.
 
     COMPLEJIDAD
-    Preparación: matriz de distancias O((T+1)(V+E) log V) + ordenar tiendas O(T log T).
+    Preparación: matriz de distancias O((n+1)(V+E) log V) + ordenar tiendas O(n log n).
     Búsqueda (árbol de decisiones SÍ/NO por tienda):
-      - Sin poda: el árbol tiene 2^(T+1) - 1 nodos  ->  tiempo O(2^T), exponencial.
+      - Sin poda: el árbol tiene 2^(n+1) - 1 nodos  ->  tiempo O(2^n), exponencial.
       - Cada hoja válida (k <= M tiendas) cuesta O(P*k) para asignar la compra
         y O(k! * k) para probar los órdenes de visita (problema del viajante).
-      - Sin límite de tiendas (M = T) lo dominaría el factorial: O(T! * T).
-      - Con el límite M, k! <= M! = 24 es una constante y hay O(T^M) hojas válidas.
+      - Sin límite de tiendas (M = n) lo dominaría el factorial: O(n! * n).
+      - Con el límite M, k! <= M! = 24 es una constante y hay O(n^M) hojas válidas.
       - Con poda: los nodos con más de M tiendas se cortan, y quedan como mucho
-        O(T^(M+2)) nodos (polinómico para M fijo); además la cota de coste corta
-        muchísimas más ramas (ver benchmark.py: 131071 -> 2975 nodos con T = 16).
+        O(n^(M+2)) nodos (polinómico para M fijo); además la cota de coste corta
+        muchísimas más ramas (ver benchmark.py: 131071 -> 2975 nodos con n = 16).
         En el PEOR caso teórico la poda por cota no mejora la cota asintótica;
         su efecto es práctico, no teórico.
-    Espacio: O(V + E + T^2)
-        - matriz de distancias O(T^2), Dijkstra en curso O(V + E)
-        - recursión de profundidad T con listas 'elegidas' de hasta T elementos: O(T^2)
+    Espacio: O(V + E + n^2)
+        - matriz de distancias O(n^2), Dijkstra en curso O(V + E)
+        - recursión de profundidad n con listas 'elegidas' de hasta n elementos: O(n^2)
         - permutations() genera los órdenes uno a uno: O(k) de memoria, no k!."""
     # Tiendas que venden algo de la lista
     tiendas = sorted({t for p in lista for t in precios[p]})
@@ -65,7 +68,7 @@ def resolver_optimo(lista, grafo, precios, poda=True, max_tiendas=4, peso=PESO_T
 
     def backtrack(i, elegidas):
         """i = tienda que toca decidir; elegidas = tiendas incluidas hasta ahora.
-        Coste por nodo: O(P*T) por las comprobaciones de la poda (cubre y cota_e)."""
+        Coste por nodo: O(P*n) por las comprobaciones de la poda (cubre y cota_e)."""
         nodos[0] += 1
         if poda:
             # PODA 0: no visitamos más de max_tiendas (nadie recorre 8 supermercados)
