@@ -184,6 +184,7 @@ def comparar(grafo, precios):
     else:
         print(f"Los exactos ganan: te ahorran {diferencia:.2f} de coste total frente al voraz.")
 
+    # 4) Dibujos opcionales: el árbol de decisiones y el mapa con las rutas
     if input("\n¿Dibujar el árbol de decisiones (cómo visita y poda cada método)? (s/n): ").strip().lower() == "s":
         from dibujo import dibujar_arboles     # import aquí para no exigir matplotlib si no se usa
         from arbol import trazar_backtracking, trazar_bb
@@ -193,49 +194,6 @@ def comparar(grafo, precios):
         from dibujo import dibujar_rutas
         dibujar_rutas(grafo, [("Voraz", voraz), ("Exacto", exacto)])
 
-# Listas de ejemplo para ver CUÁNDO gana cada método
-LISTAS_EJEMPLO = {
-    "Básicos":              ["leche", "pan", "pasta"],
-    "Leche y yogures":      ["leche", "yogures"],
-    "Pollo y aceite":       ["pollo", "aceite"],
-    "Compra semanal":       ["leche", "pan", "huevos", "pollo", "manzanas", "aceite"],
-}
-
-def escenarios(grafo, precios):
-    """Voraz contra exacto, para varias listas y para distintos valores del tiempo."""
-    pesos = [("Tiempo gratis", 0.0)] + [(f[0], f[2]) for f in reversed(FRANJAS)]
-    print("\nPara cada lista y cada valor de tu minuto: qué tiendas y minutos usa cada método,")
-    print("y cuál gana. 'EMPATE' = el voraz ya es tan bueno como el exacto.")
-    curvas = {}
-    for nombre, lista in LISTAS_EJEMPLO.items():
-        print(f"\n>>> {nombre}: {', '.join(lista)}")
-        print(f"    {'Franja':<17}{'€/min':>5}  |  {'VORAZ':<24}|  {'EXACTO':<24}|  Resultado")
-        for franja, peso in pesos:
-            _, _, e, m, _ = resolver_voraz(lista, grafo, precios, peso)
-            sol, _ = resolver_optimo(lista, grafo, precios, peso=peso)
-            kv = len(set(resolver_voraz(lista, grafo, precios, peso)[0].values()))
-            ke = len(set(sol["compra"].values()))
-            tv, to = e + peso * m, sol["total"]
-            res = "EMPATE: el voraz basta" if tv - to <= 0.005 else f"el exacto ahorra {tv - to:.2f}"
-            print(f"    {franja:<17}{peso:>5.2f}  |  {kv} tienda(s) {m:>3} min {tv:>6.2f} |  "
-                  f"{ke} tienda(s) {sol['minutos']:>3} min {to:>6.2f} |  {res}")
-        # curva completa (0 a 0.35) para el gráfico
-        xs = [i / 100 for i in range(0, 36)]
-        cv, co = [], []
-        for p in xs:
-            _, _, e, m, _ = resolver_voraz(lista, grafo, precios, p)
-            cv.append(e + p * m)
-            co.append(resolver_optimo(lista, grafo, precios, peso=p)[0]["total"])
-        curvas[f"{nombre} ({', '.join(lista)})"] = (xs, cv, co)
-    print("\nCómo leerlo: el voraz siempre elige las MISMAS tiendas (las más baratas), así que")
-    print("tarda siempre lo mismo. El exacto se adapta: cuanto más vale tu minuto, menos tiendas")
-    print("y menos minutos. Donde los costes coinciden, el voraz basta.")
-    print("(Con 'Tiempo gratis' los minutos no cuentan, así que a igualdad de coste cada método")
-    print("puede acabar en una solución distinta: no es un error.)")
-    if input("\n¿Dibujar la gráfica de cuándo gana cada uno? (s/n): ").strip().lower() == "s":
-        from dibujo import dibujar_escenarios
-        dibujar_escenarios(curvas, [(f[0], f[2]) for f in FRANJAS])
-
 def main():
     init_db()                       # recrea la base de datos desde datos.sql
     grafo = cargar_grafo()          # mapa en memoria (lista de adyacencia)
@@ -243,7 +201,6 @@ def main():
     opciones = {
         "1": ("Ver productos y precios", lambda: [print(p, precios[p]) for p in sorted(precios)]),
         "2": ("Planificar mi compra (compara todos los métodos)", lambda: comparar(grafo, precios)),
-        "3": ("¿Cuándo gana el voraz? (escenarios)", lambda: escenarios(grafo, precios)),
     }
     while True:
         print("\n=== Optimizador de la compra ===")
