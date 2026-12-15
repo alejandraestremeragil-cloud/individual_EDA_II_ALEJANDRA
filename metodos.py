@@ -1,7 +1,4 @@
-# metodos.py  (Branch and Bound y Programación Dinámica)
-# Notación: n = tiendas que venden algo de la lista, P = productos de la lista,
-# k = tiendas de una solución, M = max_tiendas (4), V = nodos del mapa, E = aristas.
-import heapq                         # cola de prioridad (Branch and Bound)
+import heapq
 from itertools import permutations
 from grafo import matriz_distancias
 from voraz import PESO_TIEMPO, minutos_ruta, resolver_voraz
@@ -23,9 +20,9 @@ def _compra_y_euros(conjunto, lista, precios):
                      key=lambda t: precios[p][t]) for p in lista}
     return compra, sum(precios[p][t] for p, t in compra.items())
 
-# =====================================================================
+
 # BRANCH AND BOUND (ramificación y poda con cola de prioridad)
-# =====================================================================
+
 def branch_and_bound(lista, grafo, precios, max_tiendas=4, peso=PESO_TIEMPO):
     """Como el backtracking, pero en vez de recorrer el árbol en profundidad,
     SIEMPRE abre antes la rama con la cota (límite inferior) más baja: best-first.
@@ -68,7 +65,7 @@ def branch_and_bound(lista, grafo, precios, max_tiendas=4, peso=PESO_TIEMPO):
         nodos += 1
         if i == len(tiendas):         # hoja: conjunto de tiendas decidido
             compra, euros = _compra_y_euros(elegidas, lista, precios)
-            # mejor orden de visita: probamos las k! permutaciones (k <= M, como mucho 24)
+            
             ruta, minutos = None, float("inf")
             for orden in permutations(elegidas):
                 r = ["Casa"] + list(orden) + ["Casa"]
@@ -79,16 +76,16 @@ def branch_and_bound(lista, grafo, precios, max_tiendas=4, peso=PESO_TIEMPO):
             if total < mejor["total"]:
                 mejor.update(total=total, compra=compra, ruta=ruta, euros=euros, minutos=minutos)
             continue
-        for nuevas in (elegidas + [tiendas[i]], elegidas):   # rama SÍ y rama NO
+        for nuevas in (elegidas + [tiendas[i]], elegidas):   
             c2 = cota(nuevas, i + 1)
-            if c2 < mejor["total"]:   # solo guardamos las ramas que aún pueden mejorar
+            if c2 < mejor["total"]:   
                 contador += 1
                 heapq.heappush(cola, (c2, contador, i + 1, nuevas))
     return mejor, nodos
 
-# =====================================================================
+
 # PROGRAMACIÓN DINÁMICA (Held-Karp para el orden de visita)
-# =====================================================================
+
 def programacion_dinamica(lista, grafo, precios, max_tiendas=4, peso=PESO_TIEMPO):
     """Resuelve el orden de visita sin probar todas las permutaciones.
     Subproblema: dp[(conjunto, j)] = minutos mínimos para salir de Casa, visitar

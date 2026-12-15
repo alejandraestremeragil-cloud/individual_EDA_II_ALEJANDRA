@@ -1,6 +1,3 @@
-# app.py
-# Menú de la aplicación: lo único que habla con el usuario.
-# No sabe SQL ni Dijkstra: llama a los demás módulos (como en S13).
 import time
 from datetime import datetime
 from math import comb
@@ -22,10 +19,10 @@ def pedir_lista(precios):
     texto = input("Escribe tu lista separada por comas: ")
     lista = []
     for nombre in texto.split(","):
-        nombre = nombre.strip().lower()           # quita espacios y pasa a minúsculas
+        nombre = nombre.strip().lower()
         if nombre in precios and nombre not in lista:
             lista.append(nombre)
-        elif nombre:                              # si no está vacío y no existe, avisamos
+        elif nombre:
             print(f"  (ignorado: '{nombre}' no está en la base de datos)")
     return lista
 
@@ -41,9 +38,9 @@ FRANJAS = [
 def franja_actual():
     """Mira el reloj del ordenador y devuelve el número de franja (0-3) que toca ahora."""
     ahora = datetime.now()
-    if ahora.hour < 7:                 # madrugada manda sobre todo lo demás
+    if ahora.hour < 7:                
         return 0
-    if ahora.weekday() >= 5:           # weekday(): lunes=0 ... sábado=5, domingo=6
+    if ahora.weekday() >= 5:         
         return 3
     if ahora.hour < 18:
         return 1
@@ -80,7 +77,7 @@ MAX_TIENDAS = 4                         # el mismo límite que usan los métodos
 def explicar(nombre, n, P, nodos, k_voraz):
     """Texto de qué hace cada método y CUÁNTO CUESTA, con los números de esta compra.
     n = tiendas candidatas, P = productos de la lista, nodos = nodos/estados medidos."""
-    completo = 2 ** (n + 1) - 1         # nodos del árbol de decisiones completo
+    completo = 2 ** (n + 1) - 1 
     if nombre == "Voraz":
         return ["Decide en un solo paso: cada producto, a su tienda más barata. No explora alternativas.",
                 f"Coste: O(P·n) = {P}·{n} = {P * n} comparaciones (+ Dijkstra). Es el más rápido.",
@@ -118,7 +115,7 @@ def comparar(grafo, precios):
         print("Lista vacía.")
         return
     peso = pedir_peso()
-    n = len({t for p in lista for t in precios[p]})       # tiendas candidatas
+    n = len({t for p in lista for t in precios[p]})
     P = len(lista)
     completo = 2 ** (n + 1) - 1
 
@@ -130,7 +127,6 @@ def comparar(grafo, precios):
     print(f"cuántos de esos {completo} nodos necesitan visitar (la programación dinámica funciona distinto).")
     print("=" * 78)
 
-    # (nombre, tipo según S18, función que devuelve (solución, nodos explorados))
     metodos = [
         ("Voraz",               "heurístico", lambda: _voraz(lista, grafo, precios, peso)),
         ("Fuerza bruta",        "exacto",     lambda: resolver_optimo(lista, grafo, precios, poda=False, peso=peso)),
@@ -141,8 +137,8 @@ def comparar(grafo, precios):
     resultados = []
     for nombre, tipo, f in metodos:
         t0 = time.perf_counter()
-        sol, nodos = f()                                  # ejecutamos el método
-        ms = (time.perf_counter() - t0) * 1000            # y medimos cuánto tarda
+        sol, nodos = f()                                 
+        ms = (time.perf_counter() - t0) * 1000          
         resultados.append((nombre, tipo, sol, nodos, ms))
 
     # 1) Cada método por separado: qué hace, cuánto cuesta y qué solución encuentra

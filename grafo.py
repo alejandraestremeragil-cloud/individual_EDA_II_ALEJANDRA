@@ -1,6 +1,4 @@
-# grafo.py
-# Notación: V = nodos, E = aristas, k = nodos de interés (Casa + tiendas)
-import heapq   # cola de prioridad: siempre nos da el elemento con menor valor
+import heapq
 
 def dijkstra(grafo, origen):
     """Minutos mínimos desde 'origen' a todos los nodos, y el camino para reconstruir rutas.
@@ -10,23 +8,24 @@ def dijkstra(grafo, origen):
         - requiere pesos >= 0 (en la base de datos: CHECK minutos > 0)
     Espacio: O(V + E)   (dist, previo y cerrados son O(V); el heap puede llegar a O(E) entradas)
     Es un algoritmo VORAZ: fija siempre el nodo más cercano y no vuelve atrás."""
+
     # Al principio no sabemos llegar a ningún sitio: distancia infinita
     dist = {nodo: float("inf") for nodo in grafo}
-    dist[origen] = 0                  # llegar al origen cuesta 0
-    previo = {origen: None}           # de qué nodo venimos (para reconstruir la ruta)
-    cola = [(0, origen)]              # cola de pendientes: (distancia, nodo)
-    cerrados = set()                  # nodos con distancia ya definitiva
+    dist[origen] = 0                 
+    previo = {origen: None}          
+    cola = [(0, origen)]   
+    cerrados = set()
 
     while cola:
-        d, u = heapq.heappop(cola)    # el pivote: el nodo más cercano sin cerrar
-        if u in cerrados:             # entrada antigua de la cola, ya la tratamos
+        d, u = heapq.heappop(cola)
+        if u in cerrados:  
             continue
-        cerrados.add(u)               # su distancia ya es definitiva
+        cerrados.add(u) 
 
-        for v, peso in grafo[u].items():     # miramos sus vecinos
-            if d + peso < dist[v]:           # relajar: ¿es mejor llegar a v pasando por u?
-                dist[v] = d + peso           # sí: actualizamos la distancia
-                previo[v] = u                # y apuntamos que venimos de u
+        for v, peso in grafo[u].items():   
+            if d + peso < dist[v]:        
+                dist[v] = d + peso     
+                previo[v] = u        
                 heapq.heappush(cola, (dist[v], v))
     return dist, previo
 
@@ -38,7 +37,8 @@ def camino(previo, destino):
     while destino is not None:
         ruta.append(destino)
         destino = previo[destino]
-    return ruta[::-1]                 # le damos la vuelta: de origen a destino
+    return ruta[::-1]                
+
 
 def matriz_distancias(grafo, nodos):
     """Minutos entre cada par de nodos de interés (casa y tiendas).

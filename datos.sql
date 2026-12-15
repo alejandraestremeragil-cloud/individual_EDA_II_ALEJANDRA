@@ -1,5 +1,3 @@
--- crear base de datos
-
 -- Tabla de tiendas: cada súper es un nodo del grafo
 CREATE TABLE tienda (
     id     INTEGER PRIMARY KEY,

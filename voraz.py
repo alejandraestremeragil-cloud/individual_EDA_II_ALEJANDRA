@@ -1,8 +1,6 @@
 from db import cargar_grafo, cargar_precios
 from grafo import matriz_distancias
 
-# Lo que vale tu tiempo: euros por cada minuto de ruta.
-# Es el parámetro que une precio y tiempo en un solo número (coste total)
 PESO_TIEMPO = 0.10
 
 def tienda_mas_barata_por_producto(precios, lista):
@@ -12,7 +10,6 @@ def tienda_mas_barata_por_producto(precios, lista):
     Espacio: O(P)      (el diccionario compra)."""
     compra = {}
     for producto in lista:
-        # min sobre las tiendas que venden ese producto, comparando por precio
         compra[producto] = min(precios[producto], key=precios[producto].get)
     return compra
 
@@ -23,15 +20,14 @@ def ruta_vecino_mas_cercano(matriz, tiendas):
     Espacio: O(k)    (la ruta y el conjunto de pendientes)
     No garantiza la ruta más corta: es una heurística."""
     ruta = ["Casa"]
-    pendientes = set(tiendas)         # tiendas que aún nos faltan por visitar
+    pendientes = set(tiendas)
     actual = "Casa"
     while pendientes:
-        # la más cercana a donde estamos ahora, según la matriz de Dijkstra
         siguiente = min(pendientes, key=lambda t: matriz[actual][t])
         ruta.append(siguiente)
         pendientes.remove(siguiente)
         actual = siguiente
-    ruta.append("Casa")               # volvemos a casa con la compra
+    ruta.append("Casa")
     return ruta
 
 def minutos_ruta(matriz, ruta):

@@ -1,6 +1,3 @@
-# graficos.py  (genera las imágenes del documento; NO forma parte del programa)
-# Uso:  python graficos.py
-# Crea rutas.png y arbol.png reutilizando los módulos del proyecto.
 from db import init_db, cargar_grafo, cargar_precios
 from voraz import resolver_voraz
 from optimo import resolver_optimo
@@ -11,7 +8,7 @@ SEMANAL = ["leche", "pan", "huevos", "pollo", "manzanas", "aceite"]
 
 init_db()
 grafo, precios = cargar_grafo(), cargar_precios()
-n = len({t for p in SEMANAL for t in precios[p]})          # tiendas candidatas
+n = len({t for p in SEMANAL for t in precios[p]})
 
 # 1) Mapa con las rutas del voraz y del exacto (fin de semana: 0,05 €/min)
 peso = 0.05

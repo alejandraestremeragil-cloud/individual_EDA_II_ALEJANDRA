@@ -1,7 +1,3 @@
-# bfs_vs_dijkstra.py
-# Demostración: BFS cuenta SALTOS (aristas); Dijkstra suma MINUTOS (pesos).
-# Grafo de la S8 (el de Dijkstra con origen C), solo los tramos que importan aquí:
-#   C -> A cuesta 42 directo,  C -> B cuesta 3,  B -> A cuesta 11
 import heapq
 from collections import deque
 

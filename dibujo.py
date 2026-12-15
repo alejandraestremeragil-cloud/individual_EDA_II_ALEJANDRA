@@ -1,8 +1,6 @@
-# dibujo.py  (dibuja el mapa, el árbol de decisiones y los escenarios con matplotlib)
-# Instalar una vez:  pip install matplotlib
 import os
 import matplotlib
-matplotlib.use("Agg")                    # dibuja en memoria y guarda un PNG
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch
 from math import cos, sin, pi
@@ -17,10 +15,7 @@ def _abrir(archivo):
         except OSError:
             pass
 
-# =====================================================================
 # MAPA CON LAS RUTAS
-# =====================================================================
-# Posición (x, y) de cada nodo en el dibujo. Es solo estética: no está a escala.
 POSICIONES = {
     "Casa": (4.6, 0), "Mercadona": (2.6, 2.8), "Dia": (2.6, -2.8),
     "Carrefour": (8.2, 0), "Lidl": (10.6, 2.4), "Alcampo": (10.6, -2.4),
@@ -40,7 +35,7 @@ def _camino_real(grafo, ruta):
     tramos = []
     for a, b in zip(ruta, ruta[1:]):
         _, previo = dijkstra(grafo, a)
-        pasos = camino(previo, b)        # p.ej. Casa -> Carrefour -> Lidl
+        pasos = camino(previo, b)
         tramos += list(zip(pasos, pasos[1:]))
     return tramos
 
@@ -94,9 +89,8 @@ def dibujar_rutas(grafo, soluciones, archivo="rutas.png"):
     fig.savefig(archivo, dpi=150, bbox_inches="tight")
     _abrir(archivo)
 
-# =====================================================================
+
 # ÁRBOL DE DECISIONES: cómo visita y cómo poda cada método
-# =====================================================================
 MOTIVOS = {"max": "más de\n4 tiendas", "cobertura": "no cubre\nla lista", "cota": "cota ≥\nmejor"}
 
 def _layout_arbol(nodos):
@@ -187,9 +181,8 @@ def dibujar_arboles(trazas, total_completo, archivo="arbol.png"):
     fig.savefig(archivo, dpi=150, bbox_inches="tight")
     _abrir(archivo)
 
-# =====================================================================
+
 # ESCENARIOS: cuándo gana el voraz
-# =====================================================================
 def dibujar_escenarios(curvas, franjas, archivo="escenarios.png"):
     """curvas = {nombre_lista: (pesos, costes_voraz, costes_optimo)};
     franjas = [(nombre, peso)] para marcarlas en el eje horizontal."""
