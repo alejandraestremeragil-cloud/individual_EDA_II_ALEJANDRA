@@ -58,7 +58,7 @@ for n, ns, npd, nb, est, *_ in filas:
     sin = miles(ns) if ns is not None else miles(2 ** (n + 1) - 1) + " (teórico)"
     print(f"{n:>3} | {sin:>19} | {miles(npd):>17} | {miles(nb):>16} | {miles(est) + ' estados':>14}")
 
-print("\nTABLA 2: tiempo en milisegundos (depende del ordenador)")
+print("\nTABLA 2: tiempo en milisegundos ")
 print(f"{'n':>3} | {'Sin poda':>9} | {'Backtracking+poda':>17} | {'Branch and Bound':>16} | {'Prog. dinámica':>14} | {'Voraz':>6}")
 for n, ns, npd, nb, est, t_s, t_p, t_b, t_d, t_v, *_ in filas:
     sin = f"{t_s:.1f}" if t_s is not None else "-"
